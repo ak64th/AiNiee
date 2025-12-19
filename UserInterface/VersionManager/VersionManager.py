@@ -12,7 +12,7 @@ from PyQt5.QtWidgets import (QVBoxLayout, QHBoxLayout, QGridLayout, QWidget)
 from qfluentwidgets import (MessageBox, CardWidget, TitleLabel, BodyLabel, StrongBodyLabel,
                             CaptionLabel, PrimaryPushButton, PushButton, ProgressBar,
                             TransparentToolButton, HyperlinkButton, FluentIcon,
-                            InfoBar, InfoBarPosition, SubtitleLabel, MessageBoxBase)
+                            SubtitleLabel, MessageBoxBase)
 from Base.Base import Base
 
 class UpdaterSignals(QObject):
@@ -44,6 +44,7 @@ class VersionManager(Base):
     def __init__(self, main_window=None, version = "0.0.0"):
         super().__init__()
         self.main_window = main_window
+        self.window = main_window
         self.current_version = self._get_current_version(version)
         self.latest_version = None
         self.latest_version_url = None
@@ -467,14 +468,13 @@ class VersionManager(Base):
         self.percentage_label.setVisible(False)
 
         if self.main_window:
-            InfoBar.error(
-                title=self.tra("下载错误"),
-                content=error_msg,
-                orient=Qt.Horizontal,
-                isClosable=True,
-                position=InfoBarPosition.TOP,
+            self._show_toast(
+                "error",
+                self.tra("下载错误"),
+                error_msg,
+                parent=self.main_window,
                 duration=3000,
-                parent=self.main_window
+                orient=Qt.Horizontal,
             )
 
     def _show_connection_error(self, status_code):
@@ -485,14 +485,13 @@ class VersionManager(Base):
         self.percentage_label.setVisible(False)
 
         if self.main_window:
-            InfoBar.error(
-                title=self.tra("连接错误"),
-                content=f"{self.tra('无法连接到更新服务器')} ({status_code})",
-                orient=Qt.Horizontal,
-                isClosable=True,
-                position=InfoBarPosition.TOP,
+            self._show_toast(
+                "error",
+                self.tra("连接错误"),
+                f"{self.tra('无法连接到更新服务器')} ({status_code})",
+                parent=self.main_window,
                 duration=3000,
-                parent=self.main_window
+                orient=Qt.Horizontal,
             )
 
     def _download_update(self, url):
@@ -665,14 +664,13 @@ class VersionManager(Base):
         self.percentage_label.setVisible(False)
 
         if self.main_window:
-            InfoBar.error(
-                title=self.tra("下载失败"),
-                content=error_msg,
-                orient=Qt.Horizontal,
-                isClosable=True,
-                position=InfoBarPosition.TOP,
+            self._show_toast(
+                "error",
+                self.tra("下载失败"),
+                error_msg,
+                parent=self.main_window,
                 duration=3000,
-                parent=self.main_window
+                orient=Qt.Horizontal,
             )
 
     def _pause_update(self):
@@ -760,26 +758,24 @@ class VersionManager(Base):
                 self.status_label.setText(self.tra("更新程序未找到"))
                 # 显示错误提示
                 if self.main_window:
-                    InfoBar.error(
-                        title=self.tra("更新错误"),
-                        content=self.tra("找不到更新程序，请手动下载安装最新版本"),
-                        orient=Qt.Horizontal,
-                        isClosable=True,
-                        position=InfoBarPosition.TOP,
+                    self._show_toast(
+                        "error",
+                        self.tra("更新错误"),
+                        self.tra("找不到更新程序，请手动下载安装最新版本"),
+                        parent=self.main_window,
                         duration=3000,
-                        parent=self.main_window
+                        orient=Qt.Horizontal,
                     )
         except Exception as e:
             self.error(f"Failed to run updater: {e}")
             self.status_label.setText(f"{self.tra('启动更新程序失败')}: {str(e)}")
             # 显示错误提示
             if self.main_window:
-                InfoBar.error(
-                    title=self.tra("更新错误"),
-                    content=f"{self.tra('启动更新程序失败')}: {str(e)}",
-                    orient=Qt.Horizontal,
-                    isClosable=True,
-                    position=InfoBarPosition.TOP,
+                self._show_toast(
+                    "error",
+                    self.tra("更新错误"),
+                    f"{self.tra('启动更新程序失败')}: {str(e)}",
+                    parent=self.main_window,
                     duration=3000,
-                    parent=self.main_window
+                    orient=Qt.Horizontal,
                 )

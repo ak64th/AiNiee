@@ -1,6 +1,6 @@
 import os
 from qfluentwidgets import (ComboBox, CheckBox, MessageBoxBase, StrongBodyLabel, 
-                            InfoBar, InfoBarPosition, CaptionLabel, HyperlinkButton)
+                            CaptionLabel, HyperlinkButton)
 from PyQt5.QtWidgets import QGroupBox, QWidget, QVBoxLayout, QGridLayout, QHBoxLayout
 from Base.Base import Base
 
@@ -135,23 +135,24 @@ class TermExtractionDialog(Base, MessageBoxBase):
             text for text, cb in self.entity_checkboxes.items() if cb.isChecked()
         ]
 
-        if not self.selected_model or not self.model_combo.isEnabled() or "未找到" in self.selected_model or "无可用" in self.selected_model:
-            InfoBar.error(
-                title=self.tra('错误'),
-                content=self.tra("请先选择一个可用的语言模型。"),
+        if (not self.selected_model or not self.model_combo.isEnabled()
+                or "未找到" in self.selected_model or "无可用" in self.selected_model):
+            self._show_toast(
+                "error",
+                self.tra('错误'),
+                self.tra("请先选择一个可用的语言模型。"),
+                parent=self,
                 duration=3000,
-                position=InfoBarPosition.TOP,
-                parent=self.parent()
             )
             return
 
         if not self.selected_types:
-            InfoBar.error(
-                title=self.tra('错误'),
-                content=self.tra("请至少选择一个提取类型。"),
+            self._show_toast(
+                "error",
+                self.tra('错误'),
+                self.tra("请至少选择一个提取类型。"),
+                parent=self,
                 duration=3000,
-                position=InfoBarPosition.TOP,
-                parent=self.parent()
             )
             return
         

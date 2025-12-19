@@ -172,10 +172,14 @@ class DirectoryReader:
 
         # 为对应的CacheFile添加语言统计属性
         for file_path, langs in language_counter.items():
-            cache_project.get_file(file_path).language_stats = langs
+            cache_file = cache_project.get_file(file_path)
+            if cache_file:
+                cache_file.language_stats = langs
         # 添加低置信度语言统计
         for file_path, langs in low_confidence_language_counter.items():
-            cache_project.get_file(file_path).lc_language_stats = langs
+            cache_file = cache_project.get_file(file_path)
+            if cache_file:
+                cache_file.lc_language_stats = langs
 
         # 释放语言检测器
         ReaderUtil.close_lang_detector()

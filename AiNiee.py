@@ -67,7 +67,7 @@ def load_config() -> dict:
 
 # 启动画面消息
 def update_splash_message(splash, message, app, font_size=10, font_weight=QFont.Bold):
-    font = QFont("Microsoft YaHei")
+    font = QFont("Noto Sans CJK SC")
     font.setPointSize(font_size)
     font.setWeight(font_weight)
     

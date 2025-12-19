@@ -1,10 +1,13 @@
 import os
 import threading
 import traceback
+from typing import Literal, Optional
 
 import rapidjson as json
 from rich import print
-from PyQt5.QtCore import Qt
+from PyQt5.QtCore import Qt, QCoreApplication
+from PyQt5.QtWidgets import QWidget
+import sip  # type: ignore
 from qfluentwidgets import InfoBar
 from qfluentwidgets import InfoBarPosition
 
@@ -134,7 +137,7 @@ class Base():
 
     # 检查是否处于调试模式
     def is_debug(self) -> bool:
-        if getattr(Base, "_is_debug", None) == None:
+        if getattr(Base, "_is_debug", None) is None:
             debug_path = os.path.join(".", "debug.txt")
             Base._is_debug = os.path.isfile(debug_path)
 
@@ -173,62 +176,80 @@ class Base():
     def warning(self, msg: str) -> None:
         print(f"[[red]WARNING[/]] {msg}")
 
-    def get_parent_window(self):
+    def get_parent_window(self) -> Optional[QWidget]:
         """统一获取父窗口对象"""
-        if hasattr(self, 'window'):
-            if callable(self.window):
-                return self.window()
-            else:
-                return self.window
+        parent_candidate = getattr(self, "window", None)
+        if callable(parent_candidate):
+            parent_candidate = parent_candidate()
+        if self._is_valid_parent(parent_candidate):
+            return parent_candidate
+
+        parent_attr = getattr(self, "parent", None)
+        if callable(parent_attr):
+            parent_candidate = parent_attr()
+        else:
+            parent_candidate = parent_attr
+        if self._is_valid_parent(parent_candidate):
+            return parent_candidate
+
+        if isinstance(self, QWidget) and self._is_valid_parent(self):
+            return self
+
         return None
+
+    @staticmethod
+    def _can_show_toast() -> bool:
+        """Avoid creating InfoBars after QApplication teardown."""
+        app = QCoreApplication.instance()
+        return bool(app and not app.closingDown())
+
+    @staticmethod
+    def _is_valid_parent(widget) -> bool:
+        return bool(widget and not sip.isdeleted(widget))
+
+    def _show_toast(
+        self,
+        kind: Literal["info", "error", "success", "warning"],
+        title: str,
+        content: str,
+        **overrides,
+    ) -> None:
+        if not self._can_show_toast():
+            return
+
+        parent = overrides.pop("parent", None) or self.get_parent_window()
+        if not self._is_valid_parent(parent):
+            return
+
+        params = dict(
+            title=title,
+            content=content,
+            parent=parent,
+            duration=2500,
+            orient=Qt.Horizontal,
+            position=InfoBarPosition.TOP,
+            isClosable=True,
+        )
+
+        params.update(overrides)
+
+        getattr(InfoBar, kind)(**params)
 
     # Toast
     def info_toast(self, title: str, content: str) -> None:
-        InfoBar.info(
-            title = title,
-            content = content,
-            parent = self.get_parent_window(),
-            duration = 2500,
-            orient = Qt.Horizontal,
-            position = InfoBarPosition.TOP,
-            isClosable = True,
-        )
+        self._show_toast("info", title, content)
 
     # Toast
     def error_toast(self, title: str, content: str) -> None:
-        InfoBar.error(
-            title = title,
-            content = content,
-            parent = self.get_parent_window(),
-            duration = 2500,
-            orient = Qt.Horizontal,
-            position = InfoBarPosition.TOP,
-            isClosable = True,
-        )
+        self._show_toast("error", title, content)
 
     # Toast
     def success_toast(self, title: str, content: str) -> None:
-        InfoBar.success(
-            title = title,
-            content = content,
-            parent = self.get_parent_window(),
-            duration = 2500,
-            orient = Qt.Horizontal,
-            position = InfoBarPosition.TOP,
-            isClosable = True,
-        )
+        self._show_toast("success", title, content)
 
     # Toast
     def warning_toast(self, title: str, content: str) -> None:
-        InfoBar.warning(
-            title = title,
-            content = content,
-            parent = self.get_parent_window(),
-            duration = 2500,
-            orient = Qt.Horizontal,
-            position = InfoBarPosition.TOP,
-            isClosable = True,
-        )
+        self._show_toast("warning", title, content)
 
     # 载入配置文件
     def load_config(self) -> dict:

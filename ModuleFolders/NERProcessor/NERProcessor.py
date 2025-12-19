@@ -33,7 +33,7 @@ class NERProcessor(Base):
             if model_name in self.nlp_models:
                 return self.nlp_models[model_name]
             
-            model_path = os.path.join('.', 'Resource', 'Models', 'ner', model_name)
+            model_path = os.path.join('.', 'Resource', 'Models', 'NER', model_name)
             
             if not os.path.exists(model_path):
                 self.error(f"模型路径不存在: {model_path}")

@@ -8,7 +8,7 @@ from PyQt5.QtCore import QUrl, pyqtSignal, Qt, QMimeData
 from PyQt5.QtGui import QDesktopServices, QIcon, QDrag
 from PyQt5.QtWidgets import QFrame, QVBoxLayout, QHBoxLayout
 
-from qfluentwidgets import Action, CaptionLabel, DropDownPushButton, HorizontalSeparator, PrimaryPushButton, InfoBar, InfoBarPosition, StrongBodyLabel
+from qfluentwidgets import Action, CaptionLabel, DropDownPushButton, HorizontalSeparator, PrimaryPushButton, StrongBodyLabel
 from qfluentwidgets import RoundMenu
 from qfluentwidgets import FluentIcon
 from qfluentwidgets import PushButton
@@ -599,10 +599,10 @@ class PlatformPage(QFrame, Base):
             self.drop_areas[setting_key].update_display(api_name, api_tag)
         
         setting_name = self.drop_areas[setting_key].title_label.text()
-        InfoBar.success(
-            title=self.tra("设置成功"),
-            content=f"  {api_name}",
-            duration=3000,
+        self._show_toast(
+            "success",
+            self.tra("设置成功"),
+            f"  {api_name}",
             parent=self.window,
-            position=InfoBarPosition.TOP
+            duration=3000,
         )

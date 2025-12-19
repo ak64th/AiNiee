@@ -33,19 +33,19 @@ class CacheManager(Base):
         self.subscribe(Base.EVENT.APP_SHUT_DOWN, self.app_shut_down)
 
     def start_interval_saving(self, event: int, data: dict):
-                # 如果是继续任务，则在开始前保存并重载缓存
+        # 如果是继续任务，则在开始前保存并重载缓存
         if data.get("continue_status") is True:
             config = self.load_config()
             output_path = config.get("label_output_path", "./output")
             if output_path and os.path.isdir(output_path):
                 # 强制保存当前内存中的缓存状态到磁盘，以包含编排表的修改
-               if hasattr(self, "project"): #判断内容是否变化                
-                self.save_to_file_require_path = output_path 
-                self.save_to_file() 
-                
+               if hasattr(self, "project"):  # 判断内容是否变化
+                self.save_to_file_require_path = output_path
+                self.save_to_file()
+
                 # 从磁盘重载缓存，确保后续任务基于最新的状态
                 self.load_from_file(output_path)
-        
+
         # 定时器
         self.save_to_file_stop_flag = False
         threading.Thread(target=self.save_to_file_tick, daemon=True).start()
@@ -93,10 +93,11 @@ class CacheManager(Base):
                 os.replace(tmp_path, path)
 
                 # 写入项目整体翻译状态文件
-                total_line = self.project.stats_data.total_line # 获取需翻译总行数
-                line = self.project.stats_data.line # 获取已翻译行数
-                project_name = self.project.project_name # 获取项目名字
-                json_data = {"total_line": total_line, "line": line, "project_name": project_name}
+                total_line = self.project.stats_data.total_line  # 获取需翻译总行数
+                line = self.project.stats_data.line  # 获取已翻译行数
+                project_name = self.project.project_name  # 获取项目名字
+                json_data = {"total_line": total_line,
+                             "line": line, "project_name": project_name}
 
                 json_path = os.path.join(cache_dir, "ProjectStatistics.json")
                 with open(json_path, "w", encoding="utf-8") as writer:
@@ -106,8 +107,8 @@ class CacheManager(Base):
                 if os.path.exists(tmp_path):
                     os.remove(tmp_path)
 
-
     # 保存缓存到文件的定时任务
+
     def save_to_file_tick(self) -> None:
         """定时保存任务"""
         while not self.save_to_file_stop_flag:
@@ -159,7 +160,8 @@ class CacheManager(Base):
         }
         CacheProject().detected_line_ending
         if "data" in project_data:
-            init_data["stats_data"] = CacheProjectStatistics.from_dict(project_data["data"])
+            init_data["stats_data"] = CacheProjectStatistics.from_dict(
+                project_data["data"])
         if "file_encoding" in project_data:
             init_data["detected_encoding"] = project_data["file_encoding"]
         if "line_ending" in project_data:
@@ -232,7 +234,7 @@ class CacheManager(Base):
         from_idx = max(0, start_idx - previous_item_count)
 
         # 计算实际要获取的上文的结束索引 (不包含)
-        to_idx = min(start_idx, len(all_items)) # 通常就是 start_idx
+        to_idx = min(start_idx, len(all_items))  # 通常就是 start_idx
 
         # 如果计算出的范围无效，返回空列表
         if from_idx >= to_idx:
@@ -251,9 +253,11 @@ class CacheManager(Base):
         for file in self.project.files.values():
             # 1. 筛选出当前任务需要的条目
             if task_mode == TaskType.TRANSLATION:
-                items = [item for item in file.items if item.translation_status == TranslationStatus.UNTRANSLATED]
+                items = [item for item in file.items if item.translation_status ==
+                         TranslationStatus.UNTRANSLATED]
             elif task_mode == TaskType.POLISH:
-                items = [item for item in file.items if item.translation_status == TranslationStatus.TRANSLATED]
+                items = [item for item in file.items if item.translation_status ==
+                         TranslationStatus.TRANSLATED]
             else:
                 items = []
 
@@ -266,7 +270,8 @@ class CacheManager(Base):
 
             # 3. 使用 enumerate 同时获取筛选后列表的索引 `i` 和条目 `item`
             for i, item in enumerate(items):
-                item_length = item.get_token_count(item.source_text) if limit_type == "token" else 1
+                item_length = item.get_token_count(
+                    item.source_text) if limit_type == "token" else 1
 
                 # 当一个新 chunk 开始时，记录它的起始索引 `i`
                 if not current_chunk:
@@ -277,7 +282,8 @@ class CacheManager(Base):
                     chunks.append(current_chunk)
                     # 4. 使用记录的、相对于 `items` 列表的正确索引来获取上文
                     previous_chunks.append(
-                        self.generate_previous_chunks(items, previous_line_count, chunk_start_idx_in_filtered_list)
+                        self.generate_previous_chunks(
+                            items, previous_line_count, chunk_start_idx_in_filtered_list)
                     )
                     file_paths.append(file.storage_path)
 
@@ -295,14 +301,15 @@ class CacheManager(Base):
                 chunks.append(current_chunk)
                 # 同样使用记录的正确索引
                 previous_chunks.append(
-                    self.generate_previous_chunks(items, previous_line_count, chunk_start_idx_in_filtered_list)
+                    self.generate_previous_chunks(
+                        items, previous_line_count, chunk_start_idx_in_filtered_list)
                 )
                 file_paths.append(file.storage_path)
 
         return chunks, previous_chunks, file_paths
 
-
     # 获取文件层级结构
+
     def get_file_hierarchy(self) -> Dict[str, List[str]]:
         """
         从缓存中读取文件列表，并按文件夹层级组织。
@@ -310,7 +317,7 @@ class CacheManager(Base):
         hierarchy = defaultdict(list)
         if not self.project or not self.project.files:
             return {}
-            
+
         with self.file_lock:
             for file_path in self.project.files.keys():
                 # os.path.split 将路径分割成 (目录, 文件名)
@@ -323,7 +330,7 @@ class CacheManager(Base):
         # 对每个文件夹下的文件名进行排序
         for dir_path in hierarchy:
             hierarchy[dir_path].sort()
-            
+
         return dict(hierarchy)
 
     # 更新缓存中的特定文本项
@@ -336,9 +343,9 @@ class CacheManager(Base):
             if not cache_file:
                 print(f"Error: 找不到文件 {storage_path}")
                 return
-            
+
             item_to_update = cache_file.get_item(text_index)
-            
+
             # 修改原文
             if field_name == 'source_text':
                 if new_text and new_text.strip():
@@ -386,23 +393,24 @@ class CacheManager(Base):
             if not cache_file:
                 self.error(f"在缓存中找不到文件: {file_path}")
                 return None
-            
+
             original_items = cache_file.items
             if not selected_item_indices or not original_items:
-                return original_items # 如果没有选中项或文件为空，则不进行任何操作
+                return original_items  # 如果没有选中项或文件为空，则不进行任何操作
 
             # 创建新的CacheItem
             newly_created_items = []
             language_stats = cache_file.language_stats
-            
+
             # 为了保证text_index的全局唯一性，从当前所有item的最大index开始递增
             max_text_index = 0
             for item in self.project.items_iter():
                 if item.text_index > max_text_index:
                     max_text_index = item.text_index
 
-            sorted_formatted_data = sorted(formatted_data.items(), key=lambda x: int(x[0]))
-            
+            sorted_formatted_data = sorted(
+                formatted_data.items(), key=lambda x: int(x[0]))
+
             for _, item_data in sorted_formatted_data:
                 max_text_index += 1
                 new_item = CacheItem(
@@ -411,15 +419,18 @@ class CacheManager(Base):
                     translation_status=TranslationStatus.UNTRANSLATED,
                     lang_code=language_stats[0] if language_stats else None,
                 )
-                new_item.set_extra('line_break', item_data.get('blank_lines_after', 0))
+                new_item.set_extra(
+                    'line_break', item_data.get('blank_lines_after', 0))
                 newly_created_items.append(new_item)
 
             # 找到插入点和要替换的范围
             selected_indices_set = set(selected_item_indices)
-            
+
             # 找到选中范围在原列表中的起始和结束index
-            start_pos = next(i for i, item in enumerate(original_items) if item.text_index in selected_indices_set)
-            end_pos = next(i for i, item in reversed(list(enumerate(original_items))) if item.text_index in selected_indices_set)
+            start_pos = next(i for i, item in enumerate(
+                original_items) if item.text_index in selected_indices_set)
+            end_pos = next(i for i, item in reversed(
+                list(enumerate(original_items))) if item.text_index in selected_indices_set)
 
             # 构建最终的 item 列表
             final_items = (
@@ -431,7 +442,7 @@ class CacheManager(Base):
             # 更新缓存
             cache_file.items = final_items
             if hasattr(cache_file, "items_index_dict"):
-                del cache_file.items_index_dict # 清除旧缓存，以便重新计算
+                del cache_file.items_index_dict  # 清除旧缓存，以便重新计算
 
             return final_items
 
@@ -453,7 +464,8 @@ class CacheManager(Base):
         fields_to_check = []
 
         if scope == 'all':
-            fields_to_check = ['source_text', 'translated_text', 'polished_text']
+            fields_to_check = ['source_text',
+                               'translated_text', 'polished_text']
         else:
             fields_to_check = [scope]
 
@@ -461,9 +473,9 @@ class CacheManager(Base):
             if is_regex:
                 # 预编译正则表达式以提高效率
                 regex = re.compile(query)
-                matcher = lambda text: regex.search(text)
+                def matcher(text): return regex.search(text)
             else:
-                matcher = lambda text: query in text
+                def matcher(text): return query in text
         except re.error as e:
             # 正则表达式无效，可以发出一个错误信号或直接返回空
             self.error(f"无效的正则表达式: {e}")
@@ -478,9 +490,11 @@ class CacheManager(Base):
                         is_item_flagged = False
                         if item.extra:
                             if scope == 'translated_text':
-                                is_item_flagged = item.extra.get('language_mismatch_translation', False)
+                                is_item_flagged = item.extra.get(
+                                    'language_mismatch_translation', False)
                             elif scope == 'polished_text':
-                                is_item_flagged = item.extra.get('language_mismatch_polish', False)
+                                is_item_flagged = item.extra.get(
+                                    'language_mismatch_polish', False)
                             elif scope == 'all':
                                 is_item_flagged = (item.extra.get('language_mismatch_translation', False) or
                                                    item.extra.get('language_mismatch_polish', False))
@@ -494,8 +508,8 @@ class CacheManager(Base):
                     if not query.strip():
                         # 仅在search_flagged为True时，空查询才有意义（即列出所有标记行）
                         if search_flagged:
-                             results.append((file_path, item_index + 1, item))
-                        continue # 否则，空查询不匹配任何内容                    
+                            results.append((file_path, item_index + 1, item))
+                        continue  # 否则，空查询不匹配任何内容
                     found = False
                     for field_name in fields_to_check:
                         text_to_check = getattr(item, field_name, None)
@@ -527,4 +541,3 @@ class CacheManager(Base):
                             "file_path": file_path
                         })
         return all_items_data
-
